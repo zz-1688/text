@@ -1,0 +1,8 @@
+node_modules/
+uploads/
+outputs/
+*.xls
+*.xlsx
+*.xlsm
+.DS_Store
+Thumbs.db

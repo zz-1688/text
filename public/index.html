@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>污泥报表生成工具</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+  background: #f0f4f8;
+  color: #333;
+  line-height: 1.6;
+}
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.header {
+  background: linear-gradient(135deg, #1a5276, #2980b9);
+  color: white;
+  padding: 30px 20px;
+  text-align: center;
+  border-radius: 0 0 16px 16px;
+  margin-bottom: 30px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.header h1 { font-size: 26px; margin-bottom: 6px; }
+.header p { font-size: 14px; opacity: 0.85; }
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.card-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #1a5276;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #e8eef4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .icon { font-size: 22px; }
+
+.form-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+.form-group label {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+.form-group select,
+.form-group input {
+  padding: 10px 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  background: #fafbfc;
+  transition: border-color 0.2s;
+}
+.form-group select:focus,
+.form-group input:focus {
+  outline: none;
+  border-color: #2980b9;
+  box-shadow: 0 0 0 3px rgba(41,128,185,0.12);
+}
+
+.file-upload-area {
+  border: 2px dashed #b0c4d8;
+  border-radius: 12px;
+  padding: 30px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fafcfd;
+}
+.file-upload-area:hover {
+  border-color: #2980b9;
+  background: #eaf2f8;
+}
+.file-upload-area.has-file {
+  border-style: solid;
+  border-color: #27ae60;
+  background: #eafaf1;
+}
+.file-upload-area .file-icon { font-size: 40px; margin-bottom: 8px; }
+.file-upload-area .file-name { font-size: 14px; color: #27ae60; font-weight: bold; margin-top: 6px; }
+.file-upload-area .file-hint { font-size: 12px; color: #999; margin-top: 4px; }
+
+.file-row {
+  display: flex;
+  gap: 16px;
+}
+.file-row .file-col {
+  flex: 1;
+}
+
+.btn {
+  padding: 12px 28px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #2980b9, #1a5276);
+  color: white;
+  box-shadow: 0 3px 8px rgba(41,128,185,0.3);
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(41,128,185,0.4);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-success {
+  background: #27ae60;
+  color: white;
+}
+.btn-success:hover { background: #219a52; }
+
+.actions {
+  text-align: center;
+  margin: 30px 0;
+}
+
+.result {
+  display: none;
+  margin-top: 20px;
+}
+.result.show { display: block; }
+
+.stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.stat-item {
+  flex: 1;
+  min-width: 120px;
+  background: #f0f7ff;
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-item .stat-num {
+  font-size: 28px;
+  font-weight: bold;
+  color: #1a5276;
+}
+.stat-item .stat-label {
+  font-size: 12px;
+  color: #888;
+  margin-top: 4px;
+}
+
+.download-box {
+  text-align: center;
+  padding: 16px;
+  background: #eafaf1;
+  border-radius: 10px;
+}
+.download-box a {
+  font-size: 16px;
+  color: #27ae60;
+  font-weight: bold;
+  text-decoration: none;
+}
+.download-box a:hover { text-decoration: underline; }
+
+.msg-box {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 14px;
+  display: none;
+}
+.msg-box.show { display: block; }
+.msg-box.error { background: #fdeaea; color: #c0392b; border: 1px solid #f5c6cb; }
+.msg-box.info { background: #eaf2f8; color: #1a5276; border: 1px solid #b8d4ec; }
+.msg-box.success { background: #eafaf1; color: #1e8449; border: 1px solid #a3e4bc; }
+
+.hidden { display: none; }
+.loading {
+  display: none;
+  text-align: center;
+  padding: 20px;
+}
+.loading.show { display: block; }
+.spinner {
+  border: 3px solid #f0f4f8;
+  border-top: 3px solid #2980b9;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 10px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🛞 污泥报表生成工具</h1>
+    <p>从基础数据中提取汇总，生成日报表 / 月报表 / 年报表</p>
+  </div>
+
+  <!-- 步骤1: 上传文件 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📂</span> 步骤一：上传文件</div>
+    <div class="file-row">
+      <div class="file-col">
+        <div class="file-upload-area" id="uploadAreaA" onclick="document.getElementById('fileInputA').click()">
+          <div class="file-icon">📄</div>
+          <div><strong>点击选择文件A</strong></div>
+          <div class="file-hint">基础数据文件（.xls / .xlsx）</div>
+          <div class="file-name" id="fileNameA"></div>
+        </div>
+        <input type="file" id="fileInputA" accept=".xls,.xlsx" class="hidden" onchange="handleFileSelect('A', this)">
+      </div>
+      <div class="file-col">
+        <div class="file-upload-area" id="uploadAreaB" onclick="document.getElementById('fileInputB').click()">
+          <div class="file-icon">📋</div>
+          <div><strong>点击选择文件B</strong></div>
+          <div class="file-hint">模板文件（.xlsx）</div>
+          <div class="file-name" id="fileNameB"></div>
+        </div>
+        <input type="file" id="fileInputB" accept=".xls,.xlsx" class="hidden" onchange="handleFileSelect('B', this)">
+      </div>
+    </div>
+  </div>
+
+  <!-- 步骤2: 设置参数 -->
+  <div class="card">
+    <div class="card-title"><span class="icon">⚙️</span> 步骤二：选择报表类型和时间</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>📊 报表类型</label>
+        <select id="reportType" onchange="onReportTypeChange()">
+          <option value="year">年报表</option>
+          <option value="month">月报表</option>
+          <option value="day">日报表</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>📅 年份</label>
+        <select id="yearSelect"></select>
+      </div>
+      <div class="form-group" id="monthGroup">
+        <label>📅 月份</label>
+        <select id="monthSelect">
+          <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+          <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+          <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+          <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+        </select>
+      </div>
+      <div class="form-group" id="dayGroup" style="display:none">
+        <label>📅 日期</label>
+        <select id="daySelect"></select>
+      </div>
+    </div>
+
+    <div class="form-row" id="templateSheetRow">
+      <div class="form-group">
+        <label>📑 模板Sheet（文件B中）</label>
+        <select id="templateSheet">
+          <option value="">请先上传文件B</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="msg-box info show" style="margin-top:12px;">
+      💡 <strong>提示：</strong>年报表 → 使用"累计"Sheet | 月报表 → 使用"当月"Sheet | 日报表 → 使用"当月"格式按天筛选
+    </div>
+  </div>
+
+  <!-- 生成按钮 -->
+  <div class="actions">
+    <button class="btn btn-primary" id="generateBtn" onclick="generateReport()" disabled>
+      🚀 开始生成报表
+    </button>
+    <div style="margin-top:8px;font-size:12px;color:#999;">点击按钮后请稍等片刻，正在处理数据…</div>
+  </div>
+
+  <!-- 加载状态 -->
+  <div class="loading" id="loadingArea">
+    <div class="spinner"></div>
+    <p style="color:#666;">正在处理数据，请稍候…</p>
+  </div>
+
+  <!-- 结果展示 -->
+  <div class="result" id="resultArea">
+    <div class="card">
+      <div class="card-title"><span class="icon">✅</span> 生成结果</div>
+      <div class="msg-box" id="msgBox"></div>
+      <div class="stats" id="statsArea"></div>
+      <div class="download-box" id="downloadBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// State
+const state = {
+  fileAPath: null,
+  fileBPath: null,
+  fileASheets: [],
+  fileBSheets: []
+};
+
+// Populate year dropdown
+(function() {
+  const sel = document.getElementById('yearSelect');
+  const now = new Date();
+  for (let y = now.getFullYear(); y >= 2020; y--) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y + '年';
+    sel.appendChild(opt);
+  }
+  sel.value = now.getFullYear();
+})();
+
+// Populate day dropdown
+(function() {
+  const sel = document.getElementById('daySelect');
+  for (let d = 1; d <= 31; d++) {
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = d + '日';
+    sel.appendChild(opt);
+  }
+  sel.value = new Date().getDate();
+})();
+
+// Report type change
+function onReportTypeChange() {
+  const type = document.getElementById('reportType').value;
+  const monthGroup = document.getElementById('monthGroup');
+  const dayGroup = document.getElementById('dayGroup');
+
+  if (type === 'year') {
+    monthGroup.style.display = 'flex';
+    dayGroup.style.display = 'none';
+  } else if (type === 'month') {
+    monthGroup.style.display = 'flex';
+    dayGroup.style.display = 'none';
+  } else { // day
+    monthGroup.style.display = 'flex';
+    dayGroup.style.display = 'flex';
+  }
+  updateSheetSelector();
+  updateGenerateBtn();
+}
+
+// Also auto-select sheet when template sheet dropdown changes manually
+document.getElementById('reportType').addEventListener('change', onReportTypeChange);
+
+// File selection
+function handleFileSelect(type, input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('type', type);
+
+  const areaId = type === 'A' ? 'uploadAreaA' : 'uploadAreaB';
+  const nameId = type === 'A' ? 'fileNameA' : 'fileNameB';
+  const area = document.getElementById(areaId);
+  const nameEl = document.getElementById(nameId);
+
+  nameEl.textContent = '⏳ 上传中…';
+  area.classList.add('has-file');
+
+  fetch('/upload', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        nameEl.textContent = '✅ ' + data.name + ' (' + data.sheets.length + '个Sheet)';
+        if (type === 'A') {
+          state.fileAPath = data.path;
+          state.fileASheets = data.sheets;
+        } else {
+          state.fileBPath = data.path;
+          state.fileBSheets = data.sheets;
+          updateSheetSelector();
+        }
+        updateGenerateBtn();
+      } else {
+        nameEl.textContent = '❌ 上传失败';
+        alert('上传失败: ' + data.error);
+      }
+    })
+    .catch(err => {
+      nameEl.textContent = '❌ 网络错误';
+      alert('上传失败: ' + err.message);
+    });
+}
+
+// Update template sheet selector
+function updateSheetSelector() {
+  const sel = document.getElementById('templateSheet');
+  sel.innerHTML = '';
+  for (const s of state.fileBSheets) {
+    const opt = document.createElement('option');
+    opt.value = s;
+    opt.textContent = s;
+    sel.appendChild(opt);
+  }
+
+  // Auto-select based on current report type
+  const type = document.getElementById('reportType').value;
+  if (type === 'year' && state.fileBSheets.includes('累计')) {
+    sel.value = '累计';
+  } else if ((type === 'month' || type === 'day') && state.fileBSheets.includes('当月')) {
+    sel.value = '当月';
+  }
+}
+
+// Update generate button
+function updateGenerateBtn() {
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = !(state.fileAPath && state.fileBPath);
+}
+
+// Generate report
+async function generateReport() {
+  const type = document.getElementById('reportType').value;
+  const year = document.getElementById('yearSelect').value;
+  const month = document.getElementById('monthSelect').value;
+  const day = document.getElementById('daySelect').value;
+  const templateSheet = document.getElementById('templateSheet').value;
+
+  if (!state.fileAPath || !state.fileBPath) {
+    alert('请先上传文件A和文件B');
+    return;
+  }
+  if (!templateSheet) {
+    alert('请选择模板Sheet');
+    return;
+  }
+
+  // UI: show loading
+  document.getElementById('loadingArea').classList.add('show');
+  document.getElementById('resultArea').classList.remove('show');
+  document.getElementById('generateBtn').disabled = true;
+
+  try {
+    const resp = await fetch('/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileAPath: state.fileAPath,
+        fileBPath: state.fileBPath,
+        templateSheet,
+        reportType: type,
+        year: parseInt(year),
+        month: type !== 'year' ? parseInt(month) : null,
+        day: type === 'day' ? parseInt(day) : null
+      })
+    });
+
+    const result = await resp.json();
+
+    document.getElementById('loadingArea').classList.remove('show');
+    document.getElementById('resultArea').classList.add('show');
+
+    const msgBox = document.getElementById('msgBox');
+    msgBox.className = 'msg-box show';
+
+    if (result.success) {
+      msgBox.classList.add('success');
+      msgBox.innerHTML = '✅ <strong>报表生成成功！</strong>';
+
+      // Stats
+      const stats = result.stats;
+      document.getElementById('statsArea').innerHTML = `
+        <div class="stat-item"><div class="stat-num">${stats.totalSourceRows.toLocaleString()}</div><div class="stat-label">源数据总条数</div></div>
+        <div class="stat-item"><div class="stat-num">${stats.filteredRows.toLocaleString()}</div><div class="stat-label">筛选后条数</div></div>
+        <div class="stat-item"><div class="stat-num">${stats.combinationsFound}</div><div class="stat-label">匹配组合数</div></div>
+        <div class="stat-item"><div class="stat-num">${stats.totalNetWeight.toLocaleString()}</div><div class="stat-label">总净重（吨）</div></div>
+      `;
+
+      // Download link
+      document.getElementById('downloadBox').innerHTML = `
+        <a href="/download/${encodeURIComponent(result.outputFile)}" download>
+          📥 点击下载：${result.outputFile}
+        </a>
+        <div style="font-size:12px;color:#888;margin-top:6px;">文件保存在 outputs 文件夹中</div>
+      `;
+    } else {
+      msgBox.classList.add('error');
+      msgBox.textContent = '❌ 生成失败：' + result.error;
+      document.getElementById('statsArea').innerHTML = '';
+      document.getElementById('downloadBox').innerHTML = '';
+    }
+  } catch (err) {
+    document.getElementById('loadingArea').classList.remove('show');
+    document.getElementById('resultArea').classList.add('show');
+    const msgBox = document.getElementById('msgBox');
+    msgBox.className = 'msg-box show error';
+    msgBox.textContent = '❌ 请求失败：' + err.message;
+  }
+
+  document.getElementById('generateBtn').disabled = false;
+}
+</script>
+
+</body>
+</html>
